@@ -27,6 +27,7 @@ export const COLORS = {
   STONE: 0x667788,
   LIME: 0x32CD32,
   ROOF_RED: 0xCC3333,
+  COPPER: 0xB87333,
 };
 
 export const CONFIG = {
