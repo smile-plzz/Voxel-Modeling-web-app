@@ -88,6 +88,7 @@ export class VoxelEngine {
   private currentBlastForce: number = 1.2;
 
   private cameraShakeIntensity: number = 0;
+  private lastFrameHasActivePhysics: boolean = false;
   private raycaster = new THREE.Raycaster();
   private mouse = new THREE.Vector2();
 
@@ -176,7 +177,8 @@ export class VoxelEngine {
     this.scene.add(this.debrisMesh);
 
     // Pointer Interaction Handler
-    this.container.addEventListener('pointerdown', this.handlePointerDown.bind(this));
+    this.handlePointerDown = this.handlePointerDown.bind(this);
+    this.container.addEventListener('pointerdown', this.handlePointerDown);
 
     this.animate = this.animate.bind(this);
     this.animate();
@@ -1135,7 +1137,17 @@ export class VoxelEngine {
     const count = this.voxels.length;
     const floorY = CONFIG.FLOOR_Y + 0.5;
 
-    if (this.state === AppState.DISMANTLING || this.hasActivePhysics()) {
+    // Single O(N) scan shared with animate() below, instead of recomputing hasActivePhysics() twice per frame.
+    let anyPhysicsActive = false;
+    for (let i = 0; i < count; i++) {
+      if (this.voxels[i].isPhysicsActive) {
+        anyPhysicsActive = true;
+        break;
+      }
+    }
+    this.lastFrameHasActivePhysics = anyPhysicsActive;
+
+    if (this.state === AppState.DISMANTLING || anyPhysicsActive) {
         for (let i = 0; i < count; i++) {
             const v = this.voxels[i];
             if (!v.isPhysicsActive) continue;
@@ -1227,13 +1239,6 @@ export class VoxelEngine {
     }
   }
 
-  private hasActivePhysics(): boolean {
-    for (let i = 0; i < this.voxels.length; i++) {
-      if (this.voxels[i].isPhysicsActive) return true;
-    }
-    return false;
-  }
-
   private hasActiveDebris(): boolean {
     for (let i = 0; i < this.maxDebrisCount; i++) {
       if (this.debrisParticles[i].active) return true;
@@ -1246,7 +1251,7 @@ export class VoxelEngine {
     this.controls.update();
     this.updatePhysics();
     
-    if (this.state !== AppState.STABLE || this.isSmashing || this.isDynamiteActive || this.shockwaveMesh.visible || this.hasActivePhysics() || this.hasActiveDebris()) {
+    if (this.state !== AppState.STABLE || this.isSmashing || this.isDynamiteActive || this.shockwaveMesh.visible || this.lastFrameHasActivePhysics || this.hasActiveDebris()) {
         this.draw();
     }
     
@@ -1280,7 +1285,7 @@ export class VoxelEngine {
 
   public cleanup() {
     cancelAnimationFrame(this.animationId);
-    this.container.removeEventListener('pointerdown', this.handlePointerDown.bind(this));
+    this.container.removeEventListener('pointerdown', this.handlePointerDown);
     if (this.container.contains(this.renderer.domElement)) {
         this.container.removeChild(this.renderer.domElement);
     }
