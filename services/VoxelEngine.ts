@@ -4,8 +4,8 @@
 */
 
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
-import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { AppState, SimulationVoxel, RebuildTarget, VoxelData, ToolType, VoxelEngineStats, VoxelLayoutStyle } from '../types';
 import { CONFIG } from '../utils/voxelConstants';
 
